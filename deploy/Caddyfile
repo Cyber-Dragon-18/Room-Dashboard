@@ -1,0 +1,6 @@
+# Caddy: the front door. It gets the HTTPS certificate automatically
+# and forwards everything (including WebSockets) to the app.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:8080
+}
