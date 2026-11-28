@@ -147,14 +147,9 @@ func (a *authStore) touch(id int64) {
 	}()
 }
 
-var publicPaths = map[string]bool{
-	"/health": true,
-	"/ws":     true,
-}
-
 func (a *authStore) middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if publicPaths[r.URL.Path] {
+		if !strings.HasPrefix(r.URL.Path, "/api/") {
 			next.ServeHTTP(w, r)
 			return
 		}

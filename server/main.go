@@ -35,6 +35,10 @@ func main() {
 		log.Fatal("database unreachable (is the room-db container running?): ", err)
 	}
 
+	if err := migrate(ctx, db); err != nil {
+		log.Fatal(err)
+	}
+
 	auth := newAuthStore(db)
 
 	// 2. "go run . token ..." → run the token command and exit (no server)
@@ -103,6 +107,12 @@ func main() {
 	mux.HandleFunc("GET /api/layouts/{page}", s.handleGetLayout)
 	mux.HandleFunc("PUT /api/layouts/{page}", s.handleSaveLayout)
 	mux.HandleFunc("GET /ws", s.handleWS)
+
+	webDir := os.Getenv("WEB_DIR")
+	if webDir == "" {
+		webDir = "../web/build"
+	}
+	mux.Handle("/", spaHandler(webDir))
 
 	// 7. Start — the whole mux is wrapped by the auth middleware,
 	// so every route needs a token except the public paths (/health).
