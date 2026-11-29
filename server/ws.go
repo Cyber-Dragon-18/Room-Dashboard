@@ -15,6 +15,7 @@ type event struct {
 	DeviceID int64          `json:"device_id,omitempty"`
 	Name     string         `json:"name,omitempty"`
 	Changes  map[string]any `json:"changes,omitempty"`
+	Todo     *todo          `json:"todo,omitempty"`
 }
 
 func (h *hub) publish(e event) {

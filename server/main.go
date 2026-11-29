@@ -107,6 +107,10 @@ func main() {
 	mux.HandleFunc("GET /api/layouts/{page}", s.handleGetLayout)
 	mux.HandleFunc("PUT /api/layouts/{page}", s.handleSaveLayout)
 	mux.HandleFunc("GET /ws", s.handleWS)
+	mux.HandleFunc("GET /api/todos", s.handleListTodos)
+	mux.HandleFunc("POST /api/todos", s.handleCreateTodo)
+	mux.HandleFunc("DELETE /api/todos/{id}", s.handleDeleteTodo)
+	mux.HandleFunc("PATCH /api/todos/{id}", s.handleUpdateTodo)
 
 	webDir := os.Getenv("WEB_DIR")
 	if webDir == "" {
