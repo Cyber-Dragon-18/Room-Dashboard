@@ -102,15 +102,29 @@ func main() {
 	mux.HandleFunc("POST /api/devices/{id}/brightness", s.handleSetBrightness)
 	mux.HandleFunc("POST /api/devices/{id}/color", s.handleSetColor)
 	mux.HandleFunc("POST /api/devices/{id}/white", s.handleSetWhite)
+
 	mux.HandleFunc("GET /api/scenes", s.handleListScenes)
 	mux.HandleFunc("POST /api/scenes/{name}/run", s.handleRunScene)
+
 	mux.HandleFunc("GET /api/layouts/{page}", s.handleGetLayout)
 	mux.HandleFunc("PUT /api/layouts/{page}", s.handleSaveLayout)
 	mux.HandleFunc("GET /ws", s.handleWS)
+
 	mux.HandleFunc("GET /api/todos", s.handleListTodos)
 	mux.HandleFunc("POST /api/todos", s.handleCreateTodo)
 	mux.HandleFunc("DELETE /api/todos/{id}", s.handleDeleteTodo)
 	mux.HandleFunc("PATCH /api/todos/{id}", s.handleUpdateTodo)
+	mux.HandleFunc("POST /api/todos/carry-over", s.handleCarryOverTodos)
+
+	mux.HandleFunc("GET /api/events", s.handleListEvents)
+	mux.HandleFunc("POST /api/events", s.handleCreateEvent)
+	mux.HandleFunc("PATCH /api/events/{id}", s.handleUpdateEvent)
+	mux.HandleFunc("DELETE /api/events/{id}", s.handleDeleteEvent)
+
+	mux.HandleFunc("GET /api/deadlines", s.handleListDeadlines)
+	mux.HandleFunc("POST /api/deadlines", s.handleCreateDeadline)
+	mux.HandleFunc("PATCH /api/deadlines/{id}", s.handleUpdateDeadline)
+	mux.HandleFunc("DELETE /api/deadlines/{id}", s.handleDeleteDeadline)
 
 	webDir := os.Getenv("WEB_DIR")
 	if webDir == "" {

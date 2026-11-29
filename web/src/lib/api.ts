@@ -143,3 +143,75 @@ export async function saveLayout(page: string, widgets: PlacedWidget[]): Promise
 		body: JSON.stringify({ widgets })
 	});
 }
+
+// ---- Planner: to-dos ----
+
+export type Todo = {
+	id: number;
+	title: string;
+	notes: string;
+	day: string | null; // "2026-11-30", or null = Someday
+	done_at: string | null; // null = not done
+	position: number;
+};
+
+// What PATCH accepts: send only what changes. someday: true → move to Someday.
+export type TodoChanges = {
+	title?: string;
+	notes?: string;
+	day?: string;
+	someday?: boolean;
+	done?: boolean;
+	position?: number;
+};
+
+export async function getTodos(from: string, to: string): Promise<Todo[]> {
+	const res = await apiFetch(`/api/todos?from=${from}&to=${to}`);
+	return res.json();
+}
+
+export async function createTodo(title: string, day: string | null): Promise<Todo> {
+	const res = await apiFetch('/api/todos', {
+		method: 'POST',
+		body: JSON.stringify({ title, day })
+	});
+	return res.json();
+}
+
+export async function updateTodo(id: number, changes: TodoChanges): Promise<Todo> {
+	const res = await apiFetch(`/api/todos/${id}`, {
+		method: 'PATCH',
+		body: JSON.stringify(changes)
+	});
+	return res.json();
+}
+
+export async function deleteTodo(id: number): Promise<void> {
+	await apiFetch(`/api/todos/${id}`, { method: 'DELETE' });
+}
+
+export async function carryOverTodos(): Promise<Todo[]> {
+	const res = await apiFetch('/api/todos/carry-over', { method: 'POST' });
+	return res.json();
+}
+
+// ---- Planner: calendar events + deadlines (used by the calendar, next step) ----
+
+export type CalendarEvent = {
+	id: number;
+	title: string;
+	notes: string;
+	starts_at: string; // ISO timestamp
+	ends_at: string;
+	all_day: boolean;
+	color: string; // "" or "#rrggbb"
+};
+
+export type Deadline = {
+	id: number;
+	title: string;
+	notes: string;
+	due_at: string; // ISO timestamp
+	priority: 'low' | 'medium' | 'high';
+	done_at: string | null;
+};

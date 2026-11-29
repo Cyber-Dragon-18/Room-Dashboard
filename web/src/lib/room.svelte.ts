@@ -12,8 +12,10 @@ import {
 	UnauthorizedError,
 	type Device,
 	type LightState,
-	type Scene
+	type Scene,
+	type Todo
 } from './api.ts';
+import { applyTodoEvent } from './planner.svelte.ts';
 
 export type Light = { device: Device; state: LightState };
 
@@ -106,6 +108,7 @@ type ServerEvent = {
 		brightness?: number;
 		color?: { r: number; g: number; b: number };
 	};
+	todo?: Todo;
 };
 
 export function connect(): void {
@@ -146,6 +149,11 @@ export function disconnect(): void {
 }
 
 function applyEvent(event: ServerEvent): void {
+	if (event.type.startsWith('todo.') && event.todo) {
+		applyTodoEvent(event.type, event.todo);
+		return;
+	}
+
 	if (event.type === 'device.updated' && event.device_id && event.changes) {
 		const light = room.lights.find((l) => l.device.id === event.device_id);
 		if (!light) return;

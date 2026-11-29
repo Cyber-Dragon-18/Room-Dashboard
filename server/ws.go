@@ -16,6 +16,8 @@ type event struct {
 	Name     string         `json:"name,omitempty"`
 	Changes  map[string]any `json:"changes,omitempty"`
 	Todo     *todo          `json:"todo,omitempty"`
+	Event    *calendarEvent `json:"event,omitempty"`
+	Deadline *deadline      `json:"deadline,omitempty"`
 }
 
 func (h *hub) publish(e event) {
