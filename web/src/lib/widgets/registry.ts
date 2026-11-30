@@ -6,6 +6,9 @@ import Clock from './Clock.svelte';
 import Scenes from './Scenes.svelte';
 import LightWidget from './LightWidget.svelte';
 import Weather from './Weather.svelte';
+import TodayTodos from './TodayTodos.svelte';
+import NextDeadline from './NextDeadline.svelte';
+import UpNext from './UpNext.svelte';
 import { room } from '#lib/room.svelte.ts';
 
 export const widgets: Record<string, WidgetDef> = {
@@ -34,5 +37,23 @@ export const widgets: Record<string, WidgetDef> = {
 		name: 'Weather', // settings (optional): { name, lat, lon }
 		component: Weather,
 		defaultSize: { w: 7, h: 2 }
+	},
+	todos: {
+		id: 'todos',
+		name: "Today's to-dos",
+		component: TodayTodos,
+		defaultSize: { w: 4, h: 4 }
+	},
+	deadline: {
+		id: 'deadline',
+		name: 'Next deadline',
+		component: NextDeadline,
+		defaultSize: { w: 4, h: 2 }
+	},
+	upnext: {
+		id: 'upnext',
+		name: 'Up next today',
+		component: UpNext,
+		defaultSize: { w: 4, h: 4 }
 	}
 };

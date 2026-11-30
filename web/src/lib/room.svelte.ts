@@ -13,9 +13,19 @@ import {
 	type Device,
 	type LightState,
 	type Scene,
-	type Todo
+	type Todo,
+	type CalendarEvent,
+	type Deadline
 } from './api.ts';
 import { applyTodoEvent } from './planner.svelte.ts';
+import { applyCalendarEvent, applyDeadlineEvent } from './calendar.svelte.ts';
+import {
+	applyTodayTodo,
+	applyTodayEvent,
+	applyTodayDeadline,
+	todayState,
+	loadToday
+} from './today.svelte.ts';
 
 export type Light = { device: Device; state: LightState };
 
@@ -109,6 +119,8 @@ type ServerEvent = {
 		color?: { r: number; g: number; b: number };
 	};
 	todo?: Todo;
+	event?: CalendarEvent;
+	deadline?: Deadline;
 };
 
 export function connect(): void {
@@ -123,6 +135,8 @@ export function connect(): void {
 	ws.onopen = () => {
 		room.connected = true;
 		retryDelay = 1000; // reset the backoff after a good connection
+		// We may have missed changes while disconnected: refresh the Home widgets
+		if (todayState.loaded) loadToday().catch(() => {});
 	};
 
 	ws.onmessage = (msg) => {
@@ -151,6 +165,17 @@ export function disconnect(): void {
 function applyEvent(event: ServerEvent): void {
 	if (event.type.startsWith('todo.') && event.todo) {
 		applyTodoEvent(event.type, event.todo);
+		applyTodayTodo(event.type, event.todo);
+		return;
+	}
+	if (event.type.startsWith('event.') && event.event) {
+		applyCalendarEvent(event.type, event.event);
+		applyTodayEvent(event.type, event.event);
+		return;
+	}
+	if (event.type.startsWith('deadline.') && event.deadline) {
+		applyDeadlineEvent(event.type, event.deadline);
+		applyTodayDeadline(event.type, event.deadline);
 		return;
 	}
 

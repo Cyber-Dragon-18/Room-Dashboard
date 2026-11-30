@@ -1,124 +1,79 @@
 <script lang="ts">
-	// Planner — the weekly to-do board: Monday…Sunday + Someday.
-	import { onMount } from 'svelte';
-	import { planner, loadWeek, goWeek } from '#lib/planner.svelte.ts';
-	import { carryOverTodos } from '#lib/api.ts';
-	import { handleError } from '#lib/room.svelte.ts';
-	import { addDays, fromDay, toDay, today } from '#lib/dates.ts';
-	import TodoColumn from '#lib/planner/TodoColumn.svelte';
+	// Planner — two views: the weekly to-do board and the month calendar.
+	import WeekBoard from '#lib/planner/WeekBoard.svelte';
+	import MonthCalendar from '#lib/planner/MonthCalendar.svelte';
 
-	onMount(() => {
-		loadWeek().catch(handleError);
-	});
+	type View = 'week' | 'month';
 
-	// The 7 days of the week on screen
-	let days = $derived(
-		Array.from({ length: 7 }, (_, i) => {
-			const date = addDays(fromDay(planner.weekStart), i);
-			const day = toDay(date);
-			return {
-				day,
-				label: date.toLocaleDateString('en-GB', { weekday: 'short' }),
-				sublabel: date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
-				isToday: day === today()
-			};
-		})
-	);
-
-	let isThisWeek = $derived(days.some((d) => d.isToday));
-
-	let range = $derived(`${days[0].sublabel} – ${days[6].sublabel}`);
-
-	let carrying = $state(false);
-	async function carryOver() {
-		carrying = true;
+	// Remember the last view on this device (try/catch: storage can be unavailable)
+	function savedView(): View {
 		try {
-			await carryOverTodos();
-		} catch (e) {
-			handleError(e);
-		} finally {
-			carrying = false;
+			return localStorage.getItem('planner-view') === 'month' ? 'month' : 'week';
+		} catch {
+			return 'week';
+		}
+	}
+
+	let view = $state<View>(savedView());
+
+	function show(v: View) {
+		view = v;
+		try {
+			localStorage.setItem('planner-view', v);
+		} catch {
+			/* not important */
 		}
 	}
 </script>
 
 <header class="top">
 	<h1>Planner</h1>
-	<div class="nav">
-		<button aria-label="Previous week" onclick={() => goWeek(-1)}>‹</button>
-		<button class="range" onclick={() => goWeek(0)} disabled={isThisWeek}>
-			{isThisWeek ? 'This week' : range}
+	<div class="tabs" role="tablist">
+		<button role="tab" aria-selected={view === 'week'} class:active={view === 'week'} onclick={() => show('week')}>
+			Week
 		</button>
-		<button aria-label="Next week" onclick={() => goWeek(1)}>›</button>
+		<button role="tab" aria-selected={view === 'month'} class:active={view === 'month'} onclick={() => show('month')}>
+			Month
+		</button>
 	</div>
-	<button class="ghost" onclick={carryOver} disabled={carrying}>
-		{carrying ? 'Moving…' : '↻ Unfinished → today'}
-	</button>
 </header>
 
-<div class="board">
-	{#each days as d (d.day)}
-		<TodoColumn
-			label={d.label}
-			sublabel={d.sublabel}
-			day={d.day}
-			isToday={d.isToday}
-			todos={planner.todos.filter((t) => t.day === d.day)}
-		/>
-	{/each}
-	<TodoColumn label="Someday" day={null} todos={planner.todos.filter((t) => t.day === null)} />
-</div>
+{#if view === 'week'}
+	<WeekBoard />
+{:else}
+	<MonthCalendar />
+{/if}
 
 <style>
 	.top {
 		display: flex;
 		align-items: center;
-		gap: 1rem;
-		flex-wrap: wrap;
+		gap: 1.25rem;
 		margin-bottom: 1rem;
 	}
 	h1 {
 		margin: 0;
 	}
-	.nav {
-		display: flex;
-		gap: 0.4rem;
-	}
-	button {
-		min-height: 48px;
-		min-width: 48px;
-		padding: 0 1rem;
-		border: none;
-		border-radius: 14px;
+	.tabs {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		padding: 4px;
+		border-radius: 16px;
 		background: var(--surface);
-		color: var(--text);
+	}
+	.tabs button {
+		min-height: 44px;
+		min-width: 96px;
+		border: none;
+		border-radius: 12px;
+		background: none;
+		color: var(--muted);
 		font-size: 1rem;
 		font-weight: 600;
 		cursor: pointer;
 	}
-	.range:disabled {
-		opacity: 1;
-		cursor: default;
-		color: var(--accent);
-	}
-	.ghost {
-		margin-left: auto;
-		color: var(--muted);
-	}
-	button:disabled {
-		opacity: 0.5;
-	}
-	/* 8 columns side by side; on a narrow screen, swipe sideways */
-	.board {
-		display: grid;
-		grid-template-columns: repeat(8, minmax(180px, 1fr));
-		gap: 0.75rem;
-		align-items: start;
-		overflow-x: auto;
-		padding-bottom: 1rem;
-		scroll-snap-type: x proximity;
-	}
-	.board > :global(*) {
-		scroll-snap-align: start;
+	.tabs .active {
+		background: var(--surface-2);
+		color: var(--text);
 	}
 </style>

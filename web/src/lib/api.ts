@@ -215,3 +215,64 @@ export type Deadline = {
 	priority: 'low' | 'medium' | 'high';
 	done_at: string | null;
 };
+
+export type EventInput = {
+	title?: string;
+	notes?: string;
+	starts_at?: string;
+	ends_at?: string;
+	all_day?: boolean;
+	color?: string;
+};
+
+export async function getEvents(from: string, to: string): Promise<CalendarEvent[]> {
+	const res = await apiFetch(`/api/events?from=${from}&to=${to}`);
+	return res.json();
+}
+
+export async function createEvent(input: EventInput): Promise<CalendarEvent> {
+	const res = await apiFetch('/api/events', { method: 'POST', body: JSON.stringify(input) });
+	return res.json();
+}
+
+export async function updateEvent(id: number, changes: EventInput): Promise<CalendarEvent> {
+	const res = await apiFetch(`/api/events/${id}`, {
+		method: 'PATCH',
+		body: JSON.stringify(changes)
+	});
+	return res.json();
+}
+
+export async function deleteEvent(id: number): Promise<void> {
+	await apiFetch(`/api/events/${id}`, { method: 'DELETE' });
+}
+
+export type DeadlineInput = {
+	title?: string;
+	notes?: string;
+	due_at?: string;
+	priority?: Deadline['priority'];
+	done?: boolean;
+};
+
+export async function getDeadlines(): Promise<Deadline[]> {
+	const res = await apiFetch('/api/deadlines');
+	return res.json();
+}
+
+export async function createDeadline(input: DeadlineInput): Promise<Deadline> {
+	const res = await apiFetch('/api/deadlines', { method: 'POST', body: JSON.stringify(input) });
+	return res.json();
+}
+
+export async function updateDeadline(id: number, changes: DeadlineInput): Promise<Deadline> {
+	const res = await apiFetch(`/api/deadlines/${id}`, {
+		method: 'PATCH',
+		body: JSON.stringify(changes)
+	});
+	return res.json();
+}
+
+export async function deleteDeadline(id: number): Promise<void> {
+	await apiFetch(`/api/deadlines/${id}`, { method: 'DELETE' });
+}

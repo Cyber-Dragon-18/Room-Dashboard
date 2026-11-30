@@ -1,0 +1,75 @@
+/* Shared look for the planner forms (imported by EventForm and DeadlineForm) */
+.form {
+	display: grid;
+	gap: 1rem;
+}
+.form label {
+	display: grid;
+	gap: 0.35rem;
+	color: var(--muted);
+	font-size: 0.95rem;
+}
+.form input,
+.form textarea {
+	min-height: 48px;
+	padding: 0 0.8rem;
+	border-radius: 12px;
+	border: 1px solid var(--surface-2);
+	background: var(--bg);
+	color: var(--text);
+	font-size: 1.05rem;
+	font-family: inherit;
+	color-scheme: dark; /* dark date/time pickers */
+}
+.form textarea {
+	padding: 0.6rem 0.8rem;
+	min-height: 80px;
+	resize: vertical;
+}
+.form .row {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.75rem;
+}
+.form .toggle {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	color: var(--text);
+}
+.form .toggle input {
+	width: 28px;
+	min-height: 28px;
+	accent-color: var(--accent);
+}
+.form .error {
+	color: var(--danger);
+	margin: 0;
+}
+.form .buttons {
+	display: flex;
+	gap: 0.6rem;
+	margin-top: 0.5rem;
+}
+.form .buttons button {
+	min-height: 52px;
+	padding: 0 1.3rem;
+	border: none;
+	border-radius: 14px;
+	background: var(--surface-2);
+	color: var(--text);
+	font-size: 1rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+.form .buttons .primary {
+	margin-left: auto;
+	background: var(--accent);
+	color: #1a1410;
+}
+.form .buttons .danger {
+	color: var(--danger);
+}
+.form .buttons button:disabled {
+	opacity: 0.5;
+}

@@ -34,3 +34,26 @@ export function startOfWeek(d: Date): Date {
 export function today(): string {
 	return toDay(new Date());
 }
+
+// "2026-11-30" + "14:30" (local) → ISO timestamp for the API ("2026-11-30T14:30:00.000Z")
+export function toISO(day: string, time: string): string {
+	return new Date(`${day}T${time}`).toISOString();
+}
+
+// ISO timestamp → local "HH:MM"
+export function timeOf(iso: string): string {
+	const d = new Date(iso);
+	return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+// ISO timestamp → local "YYYY-MM-DD"
+export function dayOf(iso: string): string {
+	return toDay(new Date(iso));
+}
+
+// The 42 days (6 weeks, Monday first) shown for the month containing `month`
+export function monthGrid(month: Date): string[] {
+	const first = new Date(month.getFullYear(), month.getMonth(), 1);
+	const start = startOfWeek(first);
+	return Array.from({ length: 42 }, (_, i) => toDay(addDays(start, i)));
+}

@@ -10,6 +10,10 @@ export const defaultLayouts: Record<string, PlacedWidget[]> = {
 		{ key: 'weather-1', widget: 'weather', x: 1, y: 4, w: 7, h: 2 },
 		// right column: room controls
 		{ key: 'scenes-1', widget: 'scenes', x: 8, y: 1, w: 5, h: 2 },
-		{ key: 'desk-1', widget: 'light', x: 8, y: 3, w: 5, h: 3, settings: { deviceId: 1 } }
+		{ key: 'desk-1', widget: 'light', x: 8, y: 3, w: 5, h: 3, settings: { deviceId: 1 } },
+		// bottom row: the day
+		{ key: 'todos-1', widget: 'todos', x: 1, y: 6, w: 4, h: 4 },
+		{ key: 'upnext-1', widget: 'upnext', x: 5, y: 6, w: 4, h: 4 },
+		{ key: 'deadline-1', widget: 'deadline', x: 9, y: 6, w: 4, h: 2 }
 	]
 };
