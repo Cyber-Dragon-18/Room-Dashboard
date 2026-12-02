@@ -1,0 +1,247 @@
+<script lang="ts">
+	// Settings — per-device options: install, tablet mode, connection.
+	import { version } from '$app/env';
+	import { room, disconnect } from '#lib/room.svelte.ts';
+	import { clearToken } from '#lib/token.ts';
+	import {
+		tablet,
+		saveSettings,
+		install,
+		isInstalled,
+		wakeLockSupported
+	} from '#lib/tablet.svelte.ts';
+
+	const s = tablet.settings;
+	const installed = isInstalled();
+	const secure = window.isSecureContext; // HTTPS or localhost
+
+	const saverOptions = [
+		{ value: 0, label: 'Off' },
+		{ value: 2, label: '2 min' },
+		{ value: 5, label: '5 min' },
+		{ value: 10, label: '10 min' },
+		{ value: 30, label: '30 min' }
+	];
+
+	function fullscreen() {
+		document.documentElement.requestFullscreen?.().catch(() => {});
+	}
+
+	async function checkUpdate() {
+		const reg = await navigator.serviceWorker?.getRegistration();
+		await reg?.update();
+	}
+
+	function forget() {
+		if (!confirm('Remove the token from this device? You will need to paste it again.')) return;
+		disconnect();
+		clearToken();
+		room.needToken = true;
+	}
+</script>
+
+<h1>Settings</h1>
+<p class="muted">These settings are for <b>this device only</b>.</p>
+
+<section>
+	<h2>App</h2>
+	{#if installed}
+		<p>✓ Installed as an app.</p>
+	{:else if tablet.canInstall}
+		<button class="primary" onclick={install}>Install app</button>
+	{:else}
+		<p class="muted">
+			To install: browser menu ⋮ → <b>Add to Home screen</b> / <b>Install app</b>.
+			{#if !secure}<br />⚠ Installing and offline mode need HTTPS (or localhost).{/if}
+		</p>
+	{/if}
+	<div class="row">
+		<button onclick={fullscreen}>⛶ Fullscreen now</button>
+		<button onclick={checkUpdate}>Check for update</button>
+		{#if tablet.updateReady}<button class="primary" onclick={() => location.reload()}>Reload to update</button>{/if}
+	</div>
+</section>
+
+<section>
+	<h2>Tablet mode</h2>
+
+	<label class="toggle">
+		<input type="checkbox" bind:checked={s.keepAwake} onchange={saveSettings} />
+		<span>
+			Keep the screen on while the app is open
+			<small>
+				{#if !wakeLockSupported || !secure}
+					Not available here (needs HTTPS or localhost).
+				{:else if tablet.awake}
+					Active now.
+				{:else}
+					Off right now{tablet.night && s.nightMode === 'sleep' && s.keepAwake ? ' (night hours)' : ''}.
+				{/if}
+			</small>
+		</span>
+	</label>
+
+	<label class="toggle">
+		<input type="checkbox" bind:checked={s.autoFullscreen} onchange={saveSettings} />
+		<span>Go fullscreen on the first tap <small>Hides the Android bars.</small></span>
+	</label>
+
+	<div class="field">
+		<span>Screensaver after</span>
+		<div class="seg">
+			{#each saverOptions as o (o.value)}
+				<button
+					class:active={s.screensaverMin === o.value}
+					onclick={() => {
+						s.screensaverMin = o.value;
+						saveSettings();
+					}}>{o.label}</button
+				>
+			{/each}
+		</div>
+	</div>
+
+	<div class="field">
+		<span>Night hours</span>
+		<div class="row">
+			<input type="time" bind:value={s.nightStart} onchange={saveSettings} />
+			<span class="muted">to</span>
+			<input type="time" bind:value={s.nightEnd} onchange={saveSettings} />
+			{#if tablet.night}<span class="badge">night now</span>{/if}
+		</div>
+	</div>
+
+	<div class="field">
+		<span>At night</span>
+		<div class="seg">
+			<button
+				class:active={s.nightMode === 'sleep'}
+				onclick={() => {
+					s.nightMode = 'sleep';
+					saveSettings();
+				}}>Let the screen turn off</button
+			>
+			<button
+				class:active={s.nightMode === 'clock'}
+				onclick={() => {
+					s.nightMode = 'clock';
+					saveSettings();
+				}}>Dim clock</button
+			>
+		</div>
+	</div>
+</section>
+
+<section>
+	<h2>Connection</h2>
+	<p>
+		Live updates: <b class:ok={room.connected} class:bad={!room.connected}>
+			{room.connected ? 'connected' : 'offline — showing the last saved data'}
+		</b>
+	</p>
+	<p class="muted">Version {version}</p>
+	<button class="danger" onclick={forget}>Forget token on this device</button>
+</section>
+
+<style>
+	h1 {
+		margin-top: 0;
+	}
+	section {
+		max-width: 640px;
+		margin-bottom: 1rem;
+		padding: 1rem 1.25rem;
+		border-radius: 20px;
+		background: var(--surface);
+	}
+	h2 {
+		margin: 0 0 0.75rem;
+		font-size: 1.1rem;
+	}
+	.muted,
+	small {
+		color: var(--muted);
+	}
+	small {
+		display: block;
+		font-size: 0.85rem;
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	button,
+	input[type='time'] {
+		min-height: 48px;
+		padding: 0 1rem;
+		border: none;
+		border-radius: 14px;
+		background: var(--surface-2);
+		color: var(--text);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	input[type='time'] {
+		color-scheme: dark;
+	}
+	.primary {
+		background: var(--accent);
+		color: #1a1410;
+	}
+	.danger {
+		color: var(--danger);
+	}
+	.toggle {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.75rem;
+		padding: 0.5rem 0;
+		cursor: pointer;
+	}
+	.toggle input {
+		width: 26px;
+		height: 26px;
+		margin: 0;
+		accent-color: var(--accent);
+		flex-shrink: 0;
+	}
+	.field {
+		display: grid;
+		gap: 0.4rem;
+		padding: 0.6rem 0;
+	}
+	.seg {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+		padding: 4px;
+		border-radius: 16px;
+		background: var(--surface-2);
+		width: fit-content;
+	}
+	.seg button {
+		background: none;
+		color: var(--muted);
+		min-height: 44px;
+	}
+	.seg .active {
+		background: var(--surface);
+		color: var(--text);
+	}
+	.badge {
+		padding: 2px 10px;
+		border-radius: 999px;
+		background: var(--surface-2);
+		color: var(--accent);
+		font-size: 0.85rem;
+	}
+	.ok {
+		color: var(--ok);
+	}
+	.bad {
+		color: var(--danger);
+	}
+</style>

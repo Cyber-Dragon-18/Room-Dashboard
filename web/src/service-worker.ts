@@ -1,0 +1,96 @@
+/// <reference no-default-lib="true"/>
+/// <reference lib="esnext" />
+/// <reference lib="webworker" />
+
+// service-worker.ts — makes the app work offline.
+// SvelteKit builds this file and registers it automatically.
+//
+// A service worker sits between the page and the network. Strategy:
+//   app files (JS/CSS/icons)  → cache first: they never change (new build = new names)
+//   pages (/, /planner …)     → network first, offline → the cached index.html
+//   GET /api/… and weather    → network first, offline → the last answer we saw
+//   everything else (POST, /ws) → untouched: changes need the server
+
+import { self } from '$app/service-worker';
+import { immutable, assets } from '$app/manifest';
+import { version } from '$app/env';
+
+const SHELL = `shell-${version}`; // a new build gets a new cache
+const DATA = 'data-v1'; // last known API answers, kept across builds
+
+const shellFiles = ['/', ...immutable.map((f) => f.path), ...assets.map((f) => f.path)];
+
+// 1. Install: download the whole app once
+self.addEventListener('install', (event) => {
+	event.waitUntil(
+		caches
+			.open(SHELL)
+			.then((cache) => cache.addAll(shellFiles))
+			.then(() => self.skipWaiting()) // don't wait for old tabs to close
+	);
+});
+
+// 2. Activate: delete caches of older builds, take over open pages
+self.addEventListener('activate', (event) => {
+	event.waitUntil(
+		caches
+			.keys()
+			.then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== DATA).map((k) => caches.delete(k))))
+			.then(() => self.clients.claim())
+	);
+});
+
+// 3. Fetch: decide per request
+self.addEventListener('fetch', (event) => {
+	const req = event.request;
+	if (req.method !== 'GET') return; // POST/PATCH/DELETE → straight to the server
+
+	const url = new URL(req.url);
+	const sameSite = url.origin === self.location.origin;
+
+	if (sameSite && url.pathname.startsWith('/ws')) return;
+
+	if ((sameSite && url.pathname.startsWith('/api/')) || url.hostname === 'api.open-meteo.com') {
+		event.respondWith(networkFirst(req));
+		return;
+	}
+
+	if (req.mode === 'navigate') {
+		// Any page of the app is the same index.html (single-page app)
+		event.respondWith(fetch(req).catch(async () => (await caches.match('/')) ?? offline()));
+		return;
+	}
+
+	if (sameSite) event.respondWith(cacheFirst(req));
+});
+
+async function networkFirst(req: Request): Promise<Response> {
+	const cache = await caches.open(DATA);
+	try {
+		const res = await fetch(req);
+		if (res.ok) {
+			cache.put(req, res.clone()); // remember it for offline
+			return res;
+		}
+		// 401 → the page must see it (token revoked). 5xx → server broken, try the cache.
+		if (res.status < 500) return res;
+		return (await cache.match(req)) ?? res;
+	} catch {
+		// No network at all
+		return (await cache.match(req)) ?? offline();
+	}
+}
+
+async function cacheFirst(req: Request): Promise<Response> {
+	const hit = await caches.match(req);
+	if (hit) return hit;
+	const res = await fetch(req);
+	if (res.ok && new URL(req.url).pathname.startsWith('/_app/immutable/')) {
+		(await caches.open(SHELL)).put(req, res.clone());
+	}
+	return res;
+}
+
+function offline(): Response {
+	return new Response('Offline', { status: 503, statusText: 'Offline' });
+}

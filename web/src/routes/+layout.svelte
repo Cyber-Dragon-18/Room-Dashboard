@@ -4,6 +4,9 @@
 	import type { LayoutProps } from './$types';
 	import { saveToken } from '#lib/token.ts';
 	import { room, loadAll } from '#lib/room.svelte.ts';
+	import { tablet, startTablet } from '#lib/tablet.svelte.ts';
+	import Screensaver from '#lib/Screensaver.svelte';
+	import { onMount } from 'svelte';
 
 	let { children }: LayoutProps = $props();
 
@@ -21,10 +24,14 @@
 	// Load once, whichever page you open first
 	if (!room.needToken) loadAll();
 
+	// Wake lock, screensaver, night hours, install offer, update detection
+	onMount(startTablet);
+
 	const links = [
 		{ href: '/', label: 'Home', icon: '⌂' },
 		{ href: '/room', label: 'Room', icon: '💡' },
-		{ href: '/planner', label: 'Planner', icon: '▦' }
+		{ href: '/planner', label: 'Planner', icon: '▦' },
+		{ href: '/settings', label: 'Settings', icon: '⚙' }
 	];
 </script>
 
@@ -43,7 +50,7 @@
 		{#if room.error}<p class="error">{room.error}</p>{/if}
 	</div>
 {:else}
-<div class="app">
+<div class="app" class:night={tablet.night}>
 	<nav>
 		{#each links as link (link.href)}
 			<a href={link.href} class:active={page.url.pathname === link.href}>
@@ -51,6 +58,7 @@
 				<span class="label">{link.label}</span>
 			</a>
 		{/each}
+		<span class="status" class:online={room.connected} title={room.connected ? 'Live' : 'Offline'}></span>
 	</nav>
 
 	<main>
@@ -58,6 +66,14 @@
 		{@render children()}
 	</main>
 </div>
+
+{#if tablet.updateReady}
+	<button class="toast" onclick={() => location.reload()}>New version ready — tap to reload</button>
+{/if}
+
+{#if tablet.idle}
+	<Screensaver />
+{/if}
 {/if}
 
 <style>
@@ -81,6 +97,11 @@
 		display: grid;
 		grid-template-columns: 96px 1fr;
 		height: 100vh;
+		height: 100dvh; /* phones: the real visible height */
+	}
+	/* Night hours: dim the whole app a bit (the screensaver is darker still) */
+	.app.night {
+		filter: brightness(0.6);
 	}
 	nav {
 		display: flex;
@@ -107,6 +128,34 @@
 	}
 	.label {
 		font-size: 0.8rem;
+	}
+	/* Small dot: green = live updates, red = offline (showing saved data) */
+	.status {
+		width: 10px;
+		height: 10px;
+		margin: auto auto 0.5rem;
+		border-radius: 50%;
+		background: var(--danger);
+	}
+	.status.online {
+		background: var(--ok);
+	}
+	.toast {
+		position: fixed;
+		bottom: 1.25rem;
+		left: 50%;
+		transform: translateX(-50%);
+		z-index: 900;
+		min-height: 52px;
+		padding: 0 1.25rem;
+		border: none;
+		border-radius: 999px;
+		background: var(--accent);
+		color: #1a1410;
+		font: inherit;
+		font-weight: 700;
+		box-shadow: 0 6px 24px #0008;
+		cursor: pointer;
 	}
 	.login {
 		max-width: 480px;
@@ -145,5 +194,30 @@
 	main {
 		overflow-y: auto;
 		padding: 1.5rem;
+	}
+	/* Phone: nav becomes a bar at the bottom */
+	@media (max-width: 700px) {
+		.app {
+			grid-template-columns: 1fr;
+			grid-template-rows: 1fr auto;
+		}
+		nav {
+			order: 2;
+			flex-direction: row;
+			justify-content: space-around;
+			padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom));
+		}
+		nav a {
+			flex: 1;
+			min-height: 60px;
+		}
+		.status {
+			position: fixed;
+			top: 0.75rem;
+			right: 0.75rem;
+		}
+		main {
+			padding: 1rem;
+		}
 	}
 </style>
