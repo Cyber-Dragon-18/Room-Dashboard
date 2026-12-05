@@ -6,6 +6,7 @@ package main
 //	Deadlines: 24 h before and 1 h before (only the most urgent one if both are due)
 //	Events:    15 min before (not for all-day events)
 //	Morning:   a summary of the day at NOTIFY_MORNING (default 08:00)
+//	Lamp:      deadline light alerts (lightalert.go)
 //
 // Nothing is sent during quiet hours (NOTIFY_QUIET, default 23:00-08:00); a reminder
 // whose moment falls inside them is skipped, not delayed.
@@ -27,12 +28,13 @@ import (
 
 type notifier struct {
 	push    *pusher
+	alerts  *lightAlerts
 	quiet   [2]int // minutes since midnight: start, end
 	morning int    // minutes since midnight
 }
 
-func newNotifier(p *pusher) *notifier {
-	n := &notifier{push: p}
+func newNotifier(s *server) *notifier {
+	n := &notifier{push: s.push, alerts: newLightAlerts(s)}
 	n.quiet = parseRange(envOr("NOTIFY_QUIET", "23:00-08:00"))
 	n.morning = parseClock(envOr("NOTIFY_MORNING", "08:00"))
 	return n
@@ -40,10 +42,7 @@ func newNotifier(p *pusher) *notifier {
 
 // run blocks forever; start it with: go n.run(ctx)
 func (n *notifier) run(ctx context.Context) {
-	if !n.push.enabled() {
-		return
-	}
-	log.Print("notifier: running (checks every minute)")
+	log.Printf("notifier: running (checks every minute, push %v)", n.push.enabled())
 	time.Sleep(10 * time.Second) // let the server finish starting
 	tick := time.NewTicker(time.Minute)
 	defer tick.Stop()
@@ -59,7 +58,12 @@ func (n *notifier) run(ctx context.Context) {
 
 func (n *notifier) check(ctx context.Context) {
 	now := time.Now().In(lisbon)
-	if n.isQuiet(now) {
+	quiet := n.isQuiet(now)
+
+	// The lamp first: an alert that's showing must still end during quiet hours
+	n.alerts.check(ctx, now, quiet)
+
+	if quiet || !n.push.enabled() {
 		return
 	}
 	n.checkDeadlines(ctx, now)

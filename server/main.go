@@ -98,7 +98,7 @@ func main() {
 		s.scenes[sc.Name] = sc
 	}
 	log.Printf("loaded %d scenes", len(s.scenes))
-	go newNotifier(s.push).run(ctx)
+	go newNotifier(s).run(ctx)
 
 	// 6. Routes
 	mux := http.NewServeMux()
@@ -139,6 +139,8 @@ func main() {
 	mux.HandleFunc("POST /api/push/subscribe", s.handlePushSubscribe)
 	mux.HandleFunc("POST /api/push/unsubscribe", s.handlePushUnsubscribe)
 	mux.HandleFunc("POST /api/push/test", s.handlePushTest)
+	mux.HandleFunc("GET /api/settings", s.handleGetSettings)
+	mux.HandleFunc("PATCH /api/settings", s.handleUpdateSettings)
 
 	webDir := os.Getenv("WEB_DIR")
 	if webDir == "" {
