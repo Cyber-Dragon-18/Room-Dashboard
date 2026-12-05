@@ -21,6 +21,14 @@
 	} from '#lib/push.svelte.ts';
 	import { onMount } from 'svelte';
 	import { getSettings, updateSettings, type AppSettings } from '#lib/api.ts';
+	import { jarvis, saveJarvisSettings, startJarvis, stopJarvis } from '#lib/jarvis.svelte.ts';
+
+	async function toggleJarvis(on: boolean) {
+		jarvis.settings.enabled = on;
+		saveJarvisSettings();
+		if (on) await startJarvis();
+		else await stopJarvis();
+	}
 	import { handleError } from '#lib/room.svelte.ts';
 
 	let app = $state<AppSettings | null>(null);
@@ -139,6 +147,54 @@
 		<p class="muted small">Nothing is sent between 23:00 and 08:00.</p>
 	{/if}
 	{#if pushMsg}<p class="muted">{pushMsg}</p>{/if}
+</section>
+
+<section>
+	<h2>Jarvis</h2>
+	<p class="muted small">For this device. Speech is recognised on the device itself — audio never leaves it.</p>
+	<label class="toggle">
+		<input type="checkbox" checked={jarvis.settings.enabled} onchange={(e) => toggleJarvis(e.currentTarget.checked)} />
+		<span>
+			Listen for the wake word
+			<small>
+				{#if jarvis.status === 'loading'}
+					Loading the speech model… (about 40 MB the first time)
+				{:else if jarvis.status === 'error'}
+					{jarvis.error}
+				{:else if jarvis.status !== 'off'}
+					Listening — say “{jarvis.settings.wake}, …”
+				{:else}
+					Best on the tablet. Without it, the 🎙 button still works.
+				{/if}
+			</small>
+		</span>
+	</label>
+
+	<div class="field">
+		<span>Wake word</span>
+		<div class="seg">
+			{#each ['jarvis', 'computer', 'assistant'] as const as w (w)}
+				<button
+					class:active={jarvis.settings.wake === w}
+					onclick={() => {
+						jarvis.settings.wake = w;
+						saveJarvisSettings();
+					}}>{w[0].toUpperCase() + w.slice(1)}</button
+				>
+			{/each}
+		</div>
+		<small>If “Jarvis” is rarely recognised, try “Computer”.</small>
+	</div>
+
+	<label class="toggle">
+		<input type="checkbox" bind:checked={jarvis.settings.speak} onchange={saveJarvisSettings} />
+		<span>Say replies out loud <small>Uses this device’s own voice.</small></span>
+	</label>
+
+	<p class="muted small">
+		Try: “study mode”, “turn off the light”, “brightness fifty”, “make the light blue”, “add a to-do buy milk”,
+		“remind me to call mum tomorrow”, “I finished the report”, “what’s next”, “next deadline”, “what can you do”.
+	</p>
 </section>
 
 <section>

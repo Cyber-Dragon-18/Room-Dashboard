@@ -314,3 +314,10 @@ export async function updateSettings(changes: Partial<AppSettings>): Promise<App
 	const res = await apiFetch('/api/settings', { method: 'PATCH', body: JSON.stringify(changes) });
 	return res.json();
 }
+
+// ---- Jarvis ----
+
+export async function sendVoice(text: string): Promise<{ understood: boolean; reply: string }> {
+	const res = await apiFetch('/api/voice', { method: 'POST', body: JSON.stringify({ text }) });
+	return res.json();
+}

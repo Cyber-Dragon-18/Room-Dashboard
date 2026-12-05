@@ -141,6 +141,7 @@ func main() {
 	mux.HandleFunc("POST /api/push/test", s.handlePushTest)
 	mux.HandleFunc("GET /api/settings", s.handleGetSettings)
 	mux.HandleFunc("PATCH /api/settings", s.handleUpdateSettings)
+	mux.HandleFunc("POST /api/voice", s.handleVoice)
 
 	webDir := os.Getenv("WEB_DIR")
 	if webDir == "" {

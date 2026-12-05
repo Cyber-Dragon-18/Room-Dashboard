@@ -6,6 +6,8 @@
 	import { room, loadAll } from '#lib/room.svelte.ts';
 	import { tablet, startTablet } from '#lib/tablet.svelte.ts';
 	import Screensaver from '#lib/Screensaver.svelte';
+	import Jarvis from '#lib/Jarvis.svelte';
+	import { jarvis, startJarvis, pushToTalk } from '#lib/jarvis.svelte.ts';
 	import { onMount } from 'svelte';
 
 	let { children }: LayoutProps = $props();
@@ -26,6 +28,11 @@
 
 	// Wake lock, screensaver, night hours, install offer, update detection
 	onMount(startTablet);
+
+	// Jarvis listens on this device only if you turned it on in Settings
+	onMount(() => {
+		if (jarvis.settings.enabled && !room.needToken) startJarvis();
+	});
 
 	const links = [
 		{ href: '/', label: 'Home', icon: '⌂' },
@@ -58,6 +65,13 @@
 				<span class="label">{link.label}</span>
 			</a>
 		{/each}
+		<button
+			class="mic {jarvis.status}"
+			title={jarvis.status === 'off' ? 'Talk to Jarvis' : `Jarvis: ${jarvis.status}`}
+			onclick={pushToTalk}
+		>
+			🎙
+		</button>
 		<span class="status" class:online={room.connected} title={room.connected ? 'Live' : 'Offline'}></span>
 	</nav>
 
@@ -70,6 +84,8 @@
 {#if tablet.updateReady}
 	<button class="toast" onclick={() => location.reload()}>New version ready — tap to reload</button>
 {/if}
+
+<Jarvis />
 
 {#if tablet.idle}
 	<Screensaver />
@@ -139,6 +155,40 @@
 	}
 	.status.online {
 		background: var(--ok);
+	}
+	/* Mic button: grey = off, soft glow = listening for the wake word, bright = awake */
+	.mic {
+		margin: auto auto 0.5rem;
+		width: 52px;
+		height: 52px;
+		border: none;
+		border-radius: 50%;
+		background: var(--surface-2);
+		font-size: 1.4rem;
+		cursor: pointer;
+		opacity: 0.6;
+	}
+	.mic.listening {
+		opacity: 1;
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
+	}
+	.mic.awake,
+	.mic.thinking,
+	.mic.speaking {
+		opacity: 1;
+		background: var(--accent);
+	}
+	.mic.loading {
+		opacity: 1;
+		animation: blink 1s infinite;
+	}
+	@keyframes blink {
+		50% {
+			opacity: 0.4;
+		}
+	}
+	.mic + .status {
+		margin-top: 0;
 	}
 	.toast {
 		position: fixed;
@@ -215,6 +265,12 @@
 			position: fixed;
 			top: 0.75rem;
 			right: 0.75rem;
+		}
+		.mic {
+			margin: auto 0;
+			width: 48px;
+			height: 48px;
+			flex-shrink: 0;
 		}
 		main {
 			padding: 1rem;

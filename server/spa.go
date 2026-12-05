@@ -33,6 +33,9 @@ func spaHandler(dir string) http.Handler {
 			switch {
 			case strings.HasPrefix(r.URL.Path, "/_app/immutable/"):
 				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			case strings.HasPrefix(r.URL.Path, "/models/"):
+				// Jarvis's speech model: big and rarely changes → cache for 30 days
+				w.Header().Set("Cache-Control", "public, max-age=2592000")
 			case r.URL.Path == "/service-worker.js" || r.URL.Path == "/manifest.webmanifest":
 				// Always check for a new version, or the tablet could run an old app for days
 				w.Header().Set("Cache-Control", "no-cache")

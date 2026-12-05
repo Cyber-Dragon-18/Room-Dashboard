@@ -18,7 +18,12 @@ import { version } from '$app/env';
 const SHELL = `shell-${version}`; // a new build gets a new cache
 const DATA = 'data-v1'; // last known API answers, kept across builds
 
-const shellFiles = ['/', ...immutable.map((f) => f.path), ...assets.map((f) => f.path)];
+const MODELS = 'models-v1'; // the Jarvis speech model (~40 MB), kept across builds
+
+// Everything except the big Jarvis files: those are cached the first time they're used,
+// so phones that never use Jarvis never download them.
+const big = (p: string) => p.startsWith('models/') || p.startsWith('/models/');
+const shellFiles = ['/', ...immutable.map((f) => f.path), ...assets.map((f) => f.path)].filter((p) => !big(p));
 
 // 1. Install: download the whole app once
 self.addEventListener('install', (event) => {
@@ -35,7 +40,9 @@ self.addEventListener('activate', (event) => {
 	event.waitUntil(
 		caches
 			.keys()
-			.then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== DATA).map((k) => caches.delete(k))))
+			.then((keys) =>
+				Promise.all(keys.filter((k) => k !== SHELL && k !== DATA && k !== MODELS).map((k) => caches.delete(k)))
+			)
 			.then(() => self.clients.claim())
 	);
 });
@@ -52,6 +59,20 @@ self.addEventListener('fetch', (event) => {
 
 	if ((sameSite && url.pathname.startsWith('/api/')) || url.hostname === 'api.open-meteo.com') {
 		event.respondWith(networkFirst(req));
+		return;
+	}
+
+	// The speech model: download once, then always from the cache (works offline too)
+	if (sameSite && url.pathname.startsWith('/models/')) {
+		event.respondWith(
+			caches.open(MODELS).then(async (cache) => {
+				const hit = await cache.match(req);
+				if (hit) return hit;
+				const res = await fetch(req);
+				if (res.ok) cache.put(req, res.clone());
+				return res;
+			})
+		);
 		return;
 	}
 
