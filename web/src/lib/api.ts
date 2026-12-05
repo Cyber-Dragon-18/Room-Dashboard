@@ -300,3 +300,17 @@ export async function deletePushSubscription(endpoint: string): Promise<void> {
 export async function sendTestPush(endpoint: string): Promise<void> {
 	await apiFetch('/api/push/test', { method: 'POST', body: JSON.stringify({ endpoint }) });
 }
+
+// ---- App-wide settings (same for every device) ----
+
+export type AppSettings = { light_alerts: boolean };
+
+export async function getSettings(): Promise<AppSettings> {
+	const res = await apiFetch('/api/settings');
+	return res.json();
+}
+
+export async function updateSettings(changes: Partial<AppSettings>): Promise<AppSettings> {
+	const res = await apiFetch('/api/settings', { method: 'PATCH', body: JSON.stringify(changes) });
+	return res.json();
+}

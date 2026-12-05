@@ -20,10 +20,25 @@
 		testPush
 	} from '#lib/push.svelte.ts';
 	import { onMount } from 'svelte';
+	import { getSettings, updateSettings, type AppSettings } from '#lib/api.ts';
+	import { handleError } from '#lib/room.svelte.ts';
+
+	let app = $state<AppSettings | null>(null);
 
 	onMount(() => {
 		refreshPush();
+		getSettings()
+			.then((v) => (app = v))
+			.catch(handleError);
 	});
+
+	async function setLightAlerts(on: boolean) {
+		try {
+			app = await updateSettings({ light_alerts: on });
+		} catch (e) {
+			handleError(e);
+		}
+	}
 
 	let pushMsg = $state('');
 	async function pushAction(fn: () => Promise<void>, ok = '') {
@@ -124,6 +139,27 @@
 		<p class="muted small">Nothing is sent between 23:00 and 08:00.</p>
 	{/if}
 	{#if pushMsg}<p class="muted">{pushMsg}</p>{/if}
+</section>
+
+<section>
+	<h2>Desk lamp alerts</h2>
+	<p class="muted small">For every device (it's the server that controls the lamp).</p>
+	{#if app}
+		<label class="toggle">
+			<input
+				type="checkbox"
+				checked={app.light_alerts}
+				onchange={(e) => setLightAlerts(e.currentTarget.checked)}
+			/>
+			<span>
+				Warn me with the lamp before <b>high-priority</b> deadlines
+				<small>
+					Amber 2 h before, red 30 min before — turns the lamp on if it's off. Afterwards it goes back to how it
+					was (unless you changed it yourself). Never starts between 23:00 and 08:00.
+				</small>
+			</span>
+		</label>
+	{/if}
 </section>
 
 <section>
