@@ -1,5 +1,5 @@
 # deploy.yml — on every push to main:
-#   1. build:  build the Docker image for ARM (Oracle) and push it to GitHub's registry
+#   1. build:  build the Docker image (AMD64 + ARM64) and push it to GitHub's registry
 #   2. deploy: SSH into the server, pull the new image, restart the app
 #
 # The deploy job only runs once you set the repository VARIABLE DEPLOY_ENABLED=true
@@ -27,7 +27,7 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v4
 
-      # QEMU: emulates ARM, needed only for the small final stage (apk add)
+      # QEMU: emulates ARM, needed only for the small final stage of the arm64 image
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
@@ -46,7 +46,9 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/arm64
+          # Both: amd64 for the E2.1.Micro VM, arm64 in case we move to an A1 later.
+          # The server pulls the one that matches its CPU automatically.
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ${{ env.IMAGE }}:latest
