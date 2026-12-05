@@ -10,6 +10,31 @@
 		isInstalled,
 		wakeLockSupported
 	} from '#lib/tablet.svelte.ts';
+	import {
+		push,
+		pushSupported,
+		refreshPush,
+		enablePush,
+		disablePush,
+		savePrefs,
+		testPush
+	} from '#lib/push.svelte.ts';
+	import { onMount } from 'svelte';
+
+	onMount(() => {
+		refreshPush();
+	});
+
+	let pushMsg = $state('');
+	async function pushAction(fn: () => Promise<void>, ok = '') {
+		pushMsg = '';
+		try {
+			await fn();
+			pushMsg = ok;
+		} catch (e) {
+			pushMsg = e instanceof Error ? e.message : String(e);
+		}
+	}
 
 	const s = tablet.settings;
 	const installed = isInstalled();
@@ -60,6 +85,45 @@
 		<button onclick={checkUpdate}>Check for update</button>
 		{#if tablet.updateReady}<button class="primary" onclick={() => location.reload()}>Reload to update</button>{/if}
 	</div>
+</section>
+
+<section>
+	<h2>Notifications</h2>
+	{#if !pushSupported}
+		<p class="muted">This browser can’t receive notifications{installed ? '' : ' (on iPhone, install the app first)'}.</p>
+	{:else if push.permission === 'denied'}
+		<p class="muted">
+			Notifications are blocked for this site. Allow them in the browser’s site settings (🔒 next to the address),
+			then reload.
+		</p>
+	{:else}
+		<div class="row">
+			{#if push.enabled}
+				<span class="ok">✓ On for this device</span>
+				<button onclick={() => pushAction(testPush, 'Sent — it should appear in a few seconds.')}>Send a test</button>
+				<button class="danger" disabled={push.busy} onclick={() => pushAction(disablePush)}>Turn off</button>
+			{:else}
+				<button class="primary" disabled={push.busy} onclick={() => pushAction(enablePush)}>
+					{push.busy ? 'Turning on…' : 'Turn on notifications'}
+				</button>
+			{/if}
+		</div>
+
+		<label class="toggle">
+			<input type="checkbox" bind:checked={push.prefs.deadlines} onchange={() => pushAction(savePrefs)} />
+			<span>Deadlines <small>24 h and 1 h before.</small></span>
+		</label>
+		<label class="toggle">
+			<input type="checkbox" bind:checked={push.prefs.events} onchange={() => pushAction(savePrefs)} />
+			<span>Events <small>15 minutes before (not all-day events).</small></span>
+		</label>
+		<label class="toggle">
+			<input type="checkbox" bind:checked={push.prefs.morning} onchange={() => pushAction(savePrefs)} />
+			<span>Morning summary <small>At 08:00: to-dos, events and the next deadline.</small></span>
+		</label>
+		<p class="muted small">Nothing is sent between 23:00 and 08:00.</p>
+	{/if}
+	{#if pushMsg}<p class="muted">{pushMsg}</p>{/if}
 </section>
 
 <section>
@@ -240,6 +304,9 @@
 	}
 	.ok {
 		color: var(--ok);
+	}
+	.small {
+		font-size: 0.85rem;
 	}
 	.bad {
 		color: var(--danger);

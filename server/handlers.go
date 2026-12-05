@@ -32,6 +32,7 @@ type server struct {
 	hub     *hub                    // live updates (WebSocket)
 	auth    *authStore              // token checks
 	db      *pgxpool.Pool           // for things read on demand (layouts)
+	push    *pusher
 }
 
 // GET /api/devices

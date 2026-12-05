@@ -91,6 +91,41 @@ async function cacheFirst(req: Request): Promise<Response> {
 	return res;
 }
 
+// 4. Push: the server sent a notification (see push.go). Show it.
+self.addEventListener('push', (event) => {
+	let data: { title?: string; body?: string; url?: string; tag?: string } = {};
+	try {
+		data = event.data?.json() ?? {};
+	} catch {
+		data = { body: event.data?.text() };
+	}
+	event.waitUntil(
+		self.registration.showNotification(data.title ?? 'Room Dashboard', {
+			body: data.body,
+			icon: '/icons/icon-192.png',
+			tag: data.tag, // same tag replaces the old notification instead of stacking
+			data: { url: data.url ?? '/' }
+		})
+	);
+});
+
+// 5. Tapping a notification: focus the open app (or open it) on the right page
+self.addEventListener('notificationclick', (event) => {
+	event.notification.close();
+	const url: string = event.notification.data?.url ?? '/';
+	event.waitUntil(
+		(async () => {
+			const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+			for (const w of windows) {
+				await w.focus();
+				await w.navigate(url).catch(() => {});
+				return;
+			}
+			await self.clients.openWindow(url);
+		})()
+	);
+});
+
 function offline(): Response {
 	return new Response('Offline', { status: 503, statusText: 'Offline' });
 }

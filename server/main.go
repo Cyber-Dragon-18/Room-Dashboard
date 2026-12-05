@@ -25,6 +25,13 @@ func main() {
 	_ = godotenv.Load()
 	ctx := context.Background()
 
+	if len(os.Args) > 1 && os.Args[1] == "vapid" {
+		if err := printVAPIDKeys(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
 	// 1. Connect to Postgres
 	db, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
@@ -66,6 +73,7 @@ func main() {
 		hub:     h,
 		auth:    auth,
 		db:      db,
+		push:    newPusher(db),
 	}
 	for _, row := range rows {
 		s.byID[row.ID] = row
@@ -90,6 +98,7 @@ func main() {
 		s.scenes[sc.Name] = sc
 	}
 	log.Printf("loaded %d scenes", len(s.scenes))
+	go newNotifier(s.push).run(ctx)
 
 	// 6. Routes
 	mux := http.NewServeMux()
@@ -125,6 +134,11 @@ func main() {
 	mux.HandleFunc("POST /api/deadlines", s.handleCreateDeadline)
 	mux.HandleFunc("PATCH /api/deadlines/{id}", s.handleUpdateDeadline)
 	mux.HandleFunc("DELETE /api/deadlines/{id}", s.handleDeleteDeadline)
+
+	mux.HandleFunc("GET /api/push/key", s.handlePushKey)
+	mux.HandleFunc("POST /api/push/subscribe", s.handlePushSubscribe)
+	mux.HandleFunc("POST /api/push/unsubscribe", s.handlePushUnsubscribe)
+	mux.HandleFunc("POST /api/push/test", s.handlePushTest)
 
 	webDir := os.Getenv("WEB_DIR")
 	if webDir == "" {

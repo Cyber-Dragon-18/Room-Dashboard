@@ -276,3 +276,27 @@ export async function updateDeadline(id: number, changes: DeadlineInput): Promis
 export async function deleteDeadline(id: number): Promise<void> {
 	await apiFetch(`/api/deadlines/${id}`, { method: 'DELETE' });
 }
+
+// ---- Push notifications ----
+
+export type PushPrefs = { deadlines: boolean; events: boolean; morning: boolean };
+
+export async function getPushKey(): Promise<string> {
+	const res = await apiFetch('/api/push/key');
+	return (await res.json()).key;
+}
+
+export async function savePushSubscription(sub: PushSubscriptionJSON, prefs: PushPrefs): Promise<void> {
+	await apiFetch('/api/push/subscribe', {
+		method: 'POST',
+		body: JSON.stringify({ endpoint: sub.endpoint, keys: sub.keys, prefs })
+	});
+}
+
+export async function deletePushSubscription(endpoint: string): Promise<void> {
+	await apiFetch('/api/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint }) });
+}
+
+export async function sendTestPush(endpoint: string): Promise<void> {
+	await apiFetch('/api/push/test', { method: 'POST', body: JSON.stringify({ endpoint }) });
+}
