@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Room Dashboard — settings</title>
+		<link rel="stylesheet" href="style.css" />
+		<style>
+			main {
+				max-width: 520px;
+				margin: 3rem auto;
+				padding: 1.5rem;
+				border-radius: 20px;
+				background: var(--surface);
+			}
+			label {
+				display: grid;
+				gap: 0.3rem;
+				margin-bottom: 1rem;
+			}
+			input {
+				width: 100%;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>Room Dashboard</h1>
+			<p class="muted">Connect the extension to your server. Create a token for it on the server with:<br />
+				<code>docker compose exec app ./room-server token create extension</code></p>
+
+			<form id="form">
+				<label>
+					Server address
+					<input id="server" type="url" placeholder="https://room-rodrigo.spaincentral.cloudapp.azure.com" required />
+				</label>
+				<label>
+					Token
+					<input id="token" type="password" placeholder="rd_..." autocomplete="off" required />
+				</label>
+				<button class="primary" type="submit">Save and test</button>
+			</form>
+			<p id="status"></p>
+		</main>
+		<script type="module" src="options.js"></script>
+	</body>
+</html>

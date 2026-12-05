@@ -1,0 +1,23 @@
+{
+	"manifest_version": 3,
+	"name": "Room Dashboard",
+	"version": "1.0.0",
+	"description": "Lamp, scenes, today's to-dos and deadlines from your Room Dashboard.",
+	"icons": {
+		"16": "icons/icon-16.png",
+		"32": "icons/icon-32.png",
+		"48": "icons/icon-48.png",
+		"128": "icons/icon-128.png"
+	},
+	"action": {
+		"default_popup": "popup.html",
+		"default_title": "Room Dashboard"
+	},
+	"options_page": "options.html",
+	"background": {
+		"service_worker": "background.js",
+		"type": "module"
+	},
+	"permissions": ["storage", "alarms"],
+	"optional_host_permissions": ["https://*/*", "http://localhost/*"]
+}

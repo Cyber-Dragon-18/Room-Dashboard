@@ -1,0 +1,62 @@
+/* style.css — same dark, warm colours as the dashboard */
+:root {
+	--bg: #17130f;
+	--surface: #221c17;
+	--surface-2: #2e2620;
+	--text: #f3e9dc;
+	--muted: #a8998a;
+	--accent: #f2a65a;
+	--danger: #e5736b;
+	--ok: #8fcf8a;
+}
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font: 14px/1.35 'Nunito', system-ui, sans-serif;
+}
+button,
+input,
+select {
+	font: inherit;
+	color: var(--text);
+}
+button {
+	cursor: pointer;
+	border: none;
+	border-radius: 10px;
+	background: var(--surface-2);
+	padding: 0.45rem 0.75rem;
+	font-weight: 600;
+}
+button:hover {
+	filter: brightness(1.15);
+}
+button.primary {
+	background: var(--accent);
+	color: #1a1410;
+}
+input,
+select {
+	border: 1px solid var(--surface-2);
+	border-radius: 10px;
+	background: var(--surface);
+	padding: 0.45rem 0.6rem;
+	color-scheme: dark;
+}
+.muted {
+	color: var(--muted);
+}
+.error {
+	color: var(--danger);
+}
+.ok {
+	color: var(--ok);
+}
+/* "hidden" must win over display: flex/grid */
+[hidden] {
+	display: none !important;
+}

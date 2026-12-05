@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="stylesheet" href="style.css" />
+		<link rel="stylesheet" href="popup.css" />
+	</head>
+	<body>
+		<!-- Shown when the server/token isn't set or doesn't work -->
+		<div id="setup" hidden>
+			<p id="setup-msg">Not connected yet.</p>
+			<button class="primary" id="open-options">Open settings</button>
+		</div>
+
+		<main id="main" hidden>
+			<!-- Quick add -->
+			<form id="add" class="card">
+				<div class="seg" role="tablist">
+					<button type="button" data-kind="todo" class="active">To-do</button>
+					<button type="button" data-kind="event">Event</button>
+					<button type="button" data-kind="deadline">Deadline</button>
+				</div>
+				<input id="add-title" placeholder="Add a to-do for today…" autocomplete="off" />
+				<div id="add-when" class="row" hidden>
+					<input id="add-day" type="date" />
+					<input id="add-time" type="time" />
+					<select id="add-priority" hidden>
+						<option value="low">low</option>
+						<option value="medium" selected>medium</option>
+						<option value="high">high</option>
+					</select>
+					<button class="primary" type="submit">Add</button>
+				</div>
+			</form>
+
+			<!-- Next deadline + what's next -->
+			<section class="card" id="next"></section>
+
+			<!-- Today's to-dos -->
+			<section class="card">
+				<h2>Today <span id="todo-count" class="muted"></span></h2>
+				<ul id="todos"></ul>
+			</section>
+
+			<!-- Lamps + scenes -->
+			<section class="card">
+				<div id="lights"></div>
+				<div id="scenes" class="scenes"></div>
+			</section>
+
+			<footer>
+				<a id="open-app" href="#">Open dashboard ↗</a>
+				<a id="settings" href="#">Settings</a>
+			</footer>
+		</main>
+
+		<p id="error" class="error" hidden></p>
+		<script type="module" src="popup.js"></script>
+	</body>
+</html>
