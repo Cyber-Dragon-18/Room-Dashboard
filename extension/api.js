@@ -38,7 +38,11 @@ export const getDevices = () => api('/api/devices');
 export const getDevice = (id) => api(`/api/devices/${id}`);
 export const setPower = (id, on) => post(`/api/devices/${id}/power`, { on });
 export const setBrightness = (id, pct) => post(`/api/devices/${id}/brightness`, { pct });
-export const getScenes = () => api('/api/scenes');
+export const getScenes = async () => {
+	const data = await api('/api/scenes');
+	const list = Array.isArray(data) ? data : Object.values(data);
+	return list.sort((a, b) => a.id - b.id);
+};
 export const runScene = (name) => post(`/api/scenes/${encodeURIComponent(name)}/run`, {});
 
 export const getTodos = (from, to) => api(`/api/todos?from=${from}&to=${to}`);
