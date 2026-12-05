@@ -41,7 +41,10 @@ type intent struct {
 	LightWords string // the sentence, to pick a lamp by name
 }
 
-var colorNames = map[string]rgb{
+// voiceColor is voice.go's own type (so it doesn't depend on how scenes.go names its colours)
+type voiceColor struct{ R, G, B uint8 }
+
+var colorNames = map[string]voiceColor{
 	"red":    {R: 255, G: 0, B: 0},
 	"green":  {R: 0, G: 255, B: 0},
 	"blue":   {R: 0, G: 60, B: 255},
